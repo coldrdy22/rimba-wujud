@@ -2,10 +2,11 @@
 const $=id=>document.getElementById(id);
 const simpanData=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const muat=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const AWAL={gerak:'joystick',ukuran:100,tampak:90,kidal:false,pos:{},tombol:{}};
+const sentuh=matchMedia('(pointer:coarse)'),pc=!sentuh.matches;
+const AWAL={gerak:pc?'tombol':'joystick',ukuran:100,tampak:90,kidal:false,pos:{},tombol:{}};
 let set={...AWAL,pos:{},tombol:{},...muat('rw_kontrol',{})};
 let tahu=muat('rw_tutor',{}),antre=[],edit=false,jeda=0;
-const sentuh=matchMedia('(pointer:coarse)'),tegak=matchMedia('(orientation:portrait)');
+const tegak=matchMedia('(orientation:portrait)');
 const buat=(tag,id,html='',ortu=document.body)=>{const e=document.createElement(tag);if(id)e.id=id;e.innerHTML=html;ortu.appendChild(e);return e};
 
 // nama, ikon, dan penjelasan jurus per wujud: manusia, gajah, harimau, landak, phoenix
@@ -20,13 +21,14 @@ const bisaWujud=f=>f==3?has||mode=='practice':f==4?bisaPhx():true;
 
 // ---------- tombol layar: posisi = titik tengah dari sudut bawah (kanan untuk jurus, kiri untuk gerak) ----------
 const POS={j:[62,66,84],w:[156,46,66],k:[148,126,64],l:[64,158,62],u:[66,232,60],h:[236,44,60],';':[228,118,58],i:[146,204,56],5:[220,188,56],pad:[100,96,150],roda:[100,218,64]};
+if(pc)POS.w=[234,96,66];
 const lapis=buat('div','lapis'),TB={};
 for(const id in POS){const e=buat('button','','',lapis);e.className='tb';e.dataset.id=id;TB[id]=e}
 TB.pad.classList.add('pad');
-function isi(e,ikon,nama){const h=ik(ikon)+'<span>'+nama+'</span>';if(e.dataset.isi!=h){e.dataset.isi=h;e.innerHTML=h}}
+function isi(e,ikon,nama){const id=e.dataset.id,tbl_=pc&&id&&id!='roda'?' ('+kunciKb(id).toUpperCase()+')':'',h=ik(ikon)+'<span>'+nama+tbl_+'</span>';if(e.dataset.isi!=h){e.dataset.isi=h;e.innerHTML=h}}
 function isiPad(){const j=set.gerak=='joystick';TB.pad.classList.toggle('dua',!j);TB.pad.innerHTML=j?'<i></i>':ik('kiri')+ik('kanan')}
 function tata(){const s=set.ukuran/100*Math.min(1,Math.max(.72,innerHeight/390));
-for(const id in POS){const[dx,dy,u]=POS[id],gerak=id=='pad'||id=='roda',kiri=gerak!=set.kidal,w=u*s,h=id=='pad'&&set.gerak!='joystick'?w*.6:w,o=set.pos[id];
+for(const id in POS){const[dx,dy,u]=POS[id],gerak=id=='pad'||id=='roda'||pc&&id=='w',kiri=gerak!=set.kidal,w=u*s,h=id=='pad'&&set.gerak!='joystick'?w*.6:w,o=set.pos[id];
 const x=o?o[0]*innerWidth:kiri?dx*s:innerWidth-dx*s,y=o?o[1]*innerHeight:innerHeight-dy*s;
 Object.assign(TB[id].style,{width:(id=='pad'&&set.gerak!='joystick'?w*1.15:w)+'px',height:h+'px',left:Math.max(w/2,Math.min(innerWidth-w/2,x))+'px',top:Math.max(h/2,Math.min(innerHeight-h/2,y))+'px'})}
 lapis.style.opacity=set.tampak/100}
@@ -47,7 +49,7 @@ const latar=buat('div','roda','<div id="cincin"></div>'),cincin=$('cincin');lata
 const SEK=WUJUD.map(([n,g,k],f)=>{const e=buat('button','','',cincin);const a=f/5*Math.PI*2-Math.PI/2;e.style.left=50+36*Math.cos(a)+'%';e.style.top=50+36*Math.sin(a)+'%';
 e.onpointerdown=v=>{v.preventDefault();v.stopPropagation();pilih(f)};return e});
 let sorot=-1;
-function bukaRoda(){if(ajar&&!lulus('roda'))return;roda=1;sorot=-1;clear();latar.hidden=false;
+function bukaRoda(){if(ajar&&!lulus('roda')&&!pc)return;roda=1;sorot=-1;clear();latar.hidden=false;
 SEK.forEach((e,f)=>{const ada=bisaWujud(f),sisa=f==4?Math.ceil(((cd.p||0)-T)/60):0;e.disabled=!ada;e.classList.toggle('kini',f==form);e.classList.remove('sorot');
 e.innerHTML=ik(ada?WUJUD[f][1]:'kunci')+'<span>'+WUJUD[f][0]+(sisa>0?' '+sisa+'s':'')+'</span>'})}
 function tutupRoda(){roda=0;latar.hidden=true}
@@ -60,7 +62,7 @@ latar.onpointerdown=tutupRoda;
 // ---------- sentuhan ----------
 let tarik=null;
 for(const id in TB){const e=TB[id];
-e.onpointerdown=v=>{v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch(x){}
+e.onpointerdown=v=>{v.preventDefault();window.focus();try{e.setPointerCapture(v.pointerId)}catch(x){}
 if(edit){tarik=id;return}au();
 if(id=='pad'){jari=v.pointerId;geser(v)}else if(id=='roda')bukaRoda();else{e.classList.add('tekan');down(id)}};
 e.onpointermove=v=>{if(edit){if(tarik==id){set.pos[id]=[v.clientX/innerWidth,v.clientY/innerHeight];tata()}return}
@@ -82,7 +84,7 @@ if(crown)L.push(['semut','5','5','mahkota','Pasukan semut','Mahkota memanggil ti
 function cekAjar(){if(ajar||roda||edit||mode=='menu'||dlg||paused||over||p.act||antre.length||T<jeda||form!=4&&p.y<floor(p.x)-1)return;
 const a=daftarAjar().find(a=>!tahu[a[0]]&&!(form==4&&(a[1]=='w'||a[1]==';')));if(!a)return;
 const[id,tb,k,g,nama,teks]=a,tombolKb={a:kunciKb('a')+' / '+kunciKb('d'),roda:'1 2 3 4 6'}[k]||kunciKb(k);
-ajar={id,tb,k};clear();lepasPad();
+ajar={id,tb,k};if(!pc){clear();lepasPad()}
 kartu.innerHTML=ik(g)+'<div><small>Skill baru</small><b>'+nama+'</b><p>'+teks+'</p><em>'+(sentuh.matches?'Tekan tombol yang berkedip untuk mencoba':'Tekan '+tombolKb.toUpperCase()+' atau tombol yang berkedip')+'</em></div>'}
 function lulus(k){const t=ajar.k;k={arrowleft:'a',arrowright:'d',arrowup:'w',' ':'w',shift:'h'}[k]||k;if(!(k==t||t=='a'&&k=='d'||t=='roda'&&'12346'.includes(k)))return false;
 tahu[ajar.id]=1;simpanData('rw_tutor',tahu);ajar=0;jeda=T+90;return true}
@@ -142,13 +144,13 @@ if(sentuh.matches)for(const n in D)for(const d of D[n]){const g=d[1]=='Petunjuk'
 if(off&&roda)tutupRoda();if(off){antre=[];if(jari!==null)lepasPad();if(ajar){ajar=0}}
 if(!off&&antre.length&&!roda&&!p.act&&!P['1']&&!P['2']&&!P['3']&&!P['4']&&!P['6'])P[antre.shift()]=1;
 cekAjar();
-lapis.style.display=edit||!off&&(sentuh.matches||ajar)?'':'none';lapis.classList.toggle('edit',edit);lapis.style.zIndex=edit?6:'';
+lapis.style.display=edit||!off?'':'none';lapis.classList.toggle('edit',edit);lapis.style.zIndex=edit?6:'';
 kartu.hidden=!ajar;
 for(const k of['j','k','l','u']){const s=JURUS[form][k];TB[k].hidden=!s&&!edit;if(s)isi(TB[k],s[1],s[0])}
 isi(TB.w,'lompat',form==4?'Naik':'Lompat');isi(TB.h,'hindar','Hindar');isi(TB[';'],'tahan','Tahan');isi(TB.i,'sihir','Sihir');isi(TB[5],'mahkota','Semut');
 TB[';'].hidden=form==4&&!edit;TB.i.hidden=!magic&&!edit;TB[5].hidden=!crown&&!edit;TB.roda.hidden=ch==4&&terbang()&&!edit;
 for(const id in TB){const e=TB[id],c=id=='i'?cd.i:id=='5'?cd.s:id=='h'?cd.h:'jklu'.includes(id)?cd[form+id]:0,s=Math.ceil(((c||0)-T)/60);
-if(s>0&&!edit)e.dataset.cd=s;else delete e.dataset.cd;e.classList.toggle('kedip',ajar&&ajar.tb==id);e.classList.toggle('redup',!!ajar&&ajar.tb!=id)}
+if(s>0&&!edit)e.dataset.cd=s;else delete e.dataset.cd;e.classList.toggle('kedip',ajar&&ajar.tb==id);e.classList.toggle('redup',!pc&&!!ajar&&ajar.tb!=id)}
 b.style.display=dlg&&mode!='menu'&&!paused&&!over?'':'none';
 simpan.hidden=off||!tanya;
 if(!simpan.hidden){const[g,t,m]=dijawab==tanya?['cek','Tersimpan',1]:diserang()?['pedang','Diserang, belum bisa simpan',1]:['simpan','Simpan',0];isi(simpan,g,t);simpan.classList.toggle('mati',!!m)}

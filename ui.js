@@ -84,7 +84,7 @@ const a=daftarAjar().find(a=>!tahu[a[0]]&&!(form==4&&(a[1]=='w'||a[1]==';')));if
 const[id,tb,k,g,nama,teks]=a,tombolKb={a:kunciKb('a')+' / '+kunciKb('d'),roda:'1 2 3 4 6'}[k]||kunciKb(k);
 ajar={id,tb,k};clear();lepasPad();
 kartu.innerHTML=ik(g)+'<div><small>Skill baru</small><b>'+nama+'</b><p>'+teks+'</p><em>'+(sentuh.matches?'Tekan tombol yang berkedip untuk mencoba':'Tekan '+tombolKb.toUpperCase()+' atau tombol yang berkedip')+'</em></div>'}
-function lulus(k){const t=ajar.k;if(!(k==t||t=='a'&&k=='d'||t=='roda'&&'12346'.includes(k)))return false;
+function lulus(k){const t=ajar.k;k={arrowleft:'a',arrowright:'d',arrowup:'w',' ':'w',shift:'h'}[k]||k;if(!(k==t||t=='a'&&k=='d'||t=='roda'&&'12346'.includes(k)))return false;
 tahu[ajar.id]=1;simpanData('rw_tutor',tahu);ajar=0;jeda=T+90;return true}
 
 // ---------- tombol keyboard bisa diganti ----------

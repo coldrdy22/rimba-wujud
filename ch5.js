@@ -4,7 +4,6 @@ function waktuPhx(){if(form==4&&dulu!=4)lama=480;
 if(form==4&&!(ch==4&&p.x>=880)&&--lama<=0){form=0;p.block=0}
 if(dulu==4&&form!=4){p.act={a:'ubah',s:'phxb',from:0,to:15,d:60,t:0};cd.p=T+300;sfx('ubah')}dulu=form}
 // tombol layar hanya tampil kalau jurusnya sudah dimiliki
-function tombol(){const ada={'Landak':has||mode=='practice','Phoenix':bisaPhx(),'Sihir':magic,'Semut':crown};for(const t of tbl)for(const n in ada)if(t.textContent.includes(n))t.style.display=ada[n]?'':'none'}
 const bisaPhx=()=>ch>=5||(buka>=5&&ch!=4);
 const loadCh5=()=>{for(const k of['phxb','mw','aw','manti','adg_minum','adg_kuasa']){I[k]=new Image;I[k].src='assets/'+k+'.webp'}
 for(let n=24;n<56;n++){I['e'+n]=new Image;I['e'+n].src='assets/e'+n+'.webp'}
